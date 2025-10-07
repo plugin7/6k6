@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blue Glass UI WebView</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0c1a29, #1a3a5f, #0f2a4a);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+        
+        /* Animated background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .bg-bubble {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(100, 150, 255, 0.08);
+            animation: float 15s infinite linear;
+        }
+        
+        .bg-bubble:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            top: 20%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+        
+        .bg-bubble:nth-child(2) {
+            width: 120px;
+            height: 120px;
+            top: 60%;
+            left: 80%;
+            animation-delay: 2s;
+        }
+        
+        .bg-bubble:nth-child(3) {
+            width: 60px;
+            height: 60px;
+            top: 80%;
+            left: 20%;
+            animation-delay: 4s;
+        }
+        
+        .bg-bubble:nth-child(4) {
+            width: 100px;
+            height: 100px;
+            top: 30%;
+            left: 70%;
+            animation-delay: 6s;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+            100% { transform: translateY(0) rotate(360deg); }
+        }
+        
+        /* Fullscreen WebView */
+        .webview-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            border-radius: 0;
+            overflow: hidden;
+            box-shadow: 0 0 0 rgba(0,0,0,0);
+        }
+        
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 0;
+        }
+        
+        /* Blue Glass Login Button */
+        .login-btn {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            background: rgba(70, 130, 255, 0.15);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: white;
+            border: 1px solid rgba(100, 150, 255, 0.3);
+            border-radius: 50px;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 32px rgba(0, 80, 255, 0.2);
+            z-index: 101;
+            pointer-events: auto;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0, 80, 255, 0.3);
+            background: rgba(90, 150, 255, 0.2);
+            border: 1px solid rgba(120, 170, 255, 0.4);
+        }
+        
+        .login-btn i {
+            font-size: 16px;
+        }
+        
+        /* Blue Glass Progress Section - Initially Hidden */
+        .progress-section {
+            position: fixed;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(60, 120, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(100, 150, 255, 0.25);
+            border-radius: 16px;
+            padding: 15px 20px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 80, 255, 0.25);
+            z-index: 102;
+            pointer-events: auto;
+            display: none;
+            min-width: 200px;
+            animation: slideDown 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes slideDown {
+            from { 
+                opacity: 0;
+                transform: translateX(-50%) translateY(-30px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+        
+        .ghost-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #4facfe, #00f2fe, #64b3f4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shimmer 3s infinite linear;
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+        
+        .progress-container {
+            width: 100%;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            overflow: hidden;
+            margin-top: 8px;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe, #00f2fe, #64b3f4);
+            border-radius: 50px;
+            width: 90%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 11px;
+            transition: width 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+            box-shadow: 0 0 15px rgba(79, 172, 254, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: shine 2s infinite;
+        }
+        
+        @keyframes shine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        /* MadeByGhost text */
+        .made-by {
+            position: absolute;
+            bottom: -18px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 10px;
+            color: #001a33;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Blue Glass Login Dialog */
+        .dialog-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 20, 40, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .dialog {
+            background: rgba(60, 120, 255, 0.15);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(100, 150, 255, 0.3);
+            width: 90%;
+            max-width: 380px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 80, 255, 0.4);
+            animation: dialog-appear 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        @keyframes dialog-appear {
+            from { transform: scale(0.8) translateY(20px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        
+        .dialog-header {
+            background: rgba(80, 140, 255, 0.2);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(100, 150, 255, 0.2);
+        }
+        
+        .dialog-header h2 {
+            font-size: 20px;
+            color: white;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .dialog-body {
+            padding: 25px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+        }
+        
+        .input-container {
+            position: relative;
+        }
+        
+        .input-container i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 16px;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 14px 14px 14px 45px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(100, 150, 255, 0.3);
+            border-radius: 12px;
+            font-size: 15px;
+            color: white;
+            transition: all 0.3s;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: rgba(79, 172, 254, 0.8);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.3);
+        }
+        
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .dialog-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        
+        .dialog-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+        
+        .cancel-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(100, 150, 255, 0.3);
+        }
+        
+        .dialog-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .submit-btn:hover {
+            box-shadow: 0 8px 20px rgba(79, 172, 254, 0.5);
+        }
+        
+        /* Blue Notification */
+        .notification {
+            position: fixed;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(60, 120, 255, 0.2);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: white;
+            padding: 14px 24px;
+            border-radius: 50px;
+            box-shadow: 0 8px 32px rgba(0, 80, 255, 0.3);
+            z-index: 103;
+            display: none;
+            font-weight: 600;
+            border: 1px solid rgba(100, 150, 255, 0.3);
+            font-size: 14px;
+            animation: notificationSlide 0.5s ease;
+        }
+        
+        @keyframes notificationSlide {
+            from { 
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+        
+        .notification i {
+            margin-right: 8px;
+            color: #00f2fe;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="bg-bubble"></div>
+        <div class="bg-bubble"></div>
+        <div class="bg-bubble"></div>
+        <div class="bg-bubble"></div>
+    </div>
+    
+    <!-- Fullscreen WebView -->
+    <div class="webview-container">
+        <iframe id="webviewFrame" src="https://www.cklottery.cc/#/register?invitationCode=27723637001"></iframe>
+    </div>
+    
+    <!-- Blue Glass Login Button -->
+    <button id="loginBtn" class="login-btn">
+        <i class="fas fa-lock"></i>
+        Please Login
+    </button>
+    
+    <!-- Blue Glass Progress Section - Initially Hidden -->
+    <div class="progress-section" id="progressSection">
+        <div class="ghost-title">SLOTS HACK</div>
+        <div class="progress-container">
+            <div id="progressBar" class="progress-bar">90%</div>
+        </div>
+        <div class="made-by">MadeByGhost</div>
+    </div>
+    
+    <!-- Blue Glass Login Dialog -->
+    <div id="loginDialog" class="dialog-overlay">
+        <div class="dialog">
+            <div class="dialog-header">
+                <h2><i class="fas fa-user-shield"></i> Login Required</h2>
+            </div>
+            <div class="dialog-body">
+                <div class="input-group">
+                    <label for="passwordInput">Enter your password</label>
+                    <div class="input-container">
+                        <i class="fas fa-key"></i>
+                        <input type="password" id="passwordInput" placeholder="Password">
+                    </div>
+                </div>
+                <div class="dialog-buttons">
+                    <button id="cancelBtn" class="dialog-btn cancel-btn">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button id="submitBtn" class="dialog-btn submit-btn">
+                        <i class="fas fa-check"></i> Submit
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Blue Notification -->
+    <div id="notification" class="notification">
+        <i class="fas fa-check-circle"></i> Login successful! Progress bar is now active.
+    </div>
+
+    <script>
+        // Get DOM elements
+        const loginBtn = document.getElementById('loginBtn');
+        const loginDialog = document.getElementById('loginDialog');
+        const passwordInput = document.getElementById('passwordInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressSection = document.getElementById('progressSection');
+        const notification = document.getElementById('notification');
+        
+        let progressInterval;
+        
+        // Show login dialog
+        loginBtn.addEventListener('click', function() {
+            loginDialog.style.display = 'flex';
+            passwordInput.focus();
+        });
+        
+        // Hide login dialog
+        cancelBtn.addEventListener('click', function() {
+            loginDialog.style.display = 'none';
+            passwordInput.value = '';
+            passwordInput.placeholder = 'Password';
+        });
+        
+        // Submit password
+        submitBtn.addEventListener('click', function() {
+            const password = passwordInput.value;
+            
+            if (password === 'GHOST6K') {
+                // Correct password
+                loginDialog.style.display = 'none';
+                passwordInput.value = '';
+                
+                // Hide login button
+                loginBtn.style.display = 'none';
+                
+                // Show progress section
+                progressSection.style.display = 'block';
+                
+                // Show notification
+                notification.style.display = 'block';
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, 4000);
+                
+                // Start random progress updates every 10 seconds (max 90%)
+                startRandomProgress();
+            } else {
+                // Incorrect password
+                passwordInput.value = '';
+                passwordInput.placeholder = 'Incorrect password! Try again.';
+                passwordInput.focus();
+                
+                // Add shake animation
+                passwordInput.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    passwordInput.style.animation = '';
+                }, 500);
+            }
+        });
+        
+        // Close dialog when clicking outside
+        loginDialog.addEventListener('click', function(e) {
+            if (e.target === loginDialog) {
+                loginDialog.style.display = 'none';
+                passwordInput.value = '';
+                passwordInput.placeholder = 'Password';
+            }
+        });
+        
+        // Allow submitting with Enter key
+        passwordInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                submitBtn.click();
+            }
+        });
+        
+        // Function to update progress bar with random percentage (max 90%)
+        function startRandomProgress() {
+            // Clear any existing intervals
+            if (progressInterval) clearInterval(progressInterval);
+            
+            // Update immediately with a random value
+            updateProgressRandomly();
+            
+            // Continue updating every 10 seconds
+            progressInterval = setInterval(function() {
+                updateProgressRandomly();
+            }, 10000);
+        }
+        
+        function updateProgressRandomly() {
+            // Generate random percentage between 0 and 90
+            const randomPercent = Math.floor(Math.random() * 91); // 0-90
+            progressBar.style.width = randomPercent + '%';
+            progressBar.textContent = randomPercent + '%';
+            
+            // Change color based on percentage (blue theme variations)
+            if (randomPercent < 30) {
+                progressBar.style.background = 'linear-gradient(90deg, #4facfe, #00f2fe)';
+                progressBar.style.boxShadow = '0 0 15px rgba(79, 172, 254, 0.4)';
+            } else if (randomPercent < 70) {
+                progressBar.style.background = 'linear-gradient(90deg, #4facfe, #00f2fe, #64b3f4)';
+                progressBar.style.boxShadow = '0 0 15px rgba(79, 172, 254, 0.5)';
+            } else {
+                progressBar.style.background = 'linear-gradient(90deg, #00f2fe, #4facfe)';
+                progressBar.style.boxShadow = '0 0 15px rgba(0, 242, 254, 0.6)';
+            }
+        }
+        
+        // Add shake animation for incorrect password
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                20%, 40%, 60%, 80% { transform: translateX(5px); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
